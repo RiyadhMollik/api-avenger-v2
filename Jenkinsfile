@@ -60,35 +60,29 @@ pipeline {
         stage('Deploy') {
             steps {
                 echo 'Deploying application...'
-                script {
-                    // Stop and remove existing container if running
-                    sh '''
-                        docker stop ${APP_NAME} || true
-                        docker rm ${APP_NAME} || true
-                    '''
-                    
-                    // Run new container
-                    sh """
-                        docker run -d \
-                        --name ${APP_NAME} \
-                        -p ${PORT}:3000 \
-                        --restart unless-stopped \
-                        ${DOCKER_IMAGE_NAME}:latest
-                    """
-                }
+                sh '''
+                    docker stop ${APP_NAME} || true
+                    docker rm ${APP_NAME} || true
+                '''
+                
+                sh """
+                    docker run -d \
+                    --name ${APP_NAME} \
+                    -p ${PORT}:3000 \
+                    --restart unless-stopped \
+                    ${DOCKER_IMAGE_NAME}:latest
+                """
             }
         }
         
         stage('Verify Deployment') {
             steps {
                 echo 'Verifying deployment...'
-                script {
-                    sh '''
-                        sleep 5
-                        curl -f http://localhost:${PORT}/health || exit 1
-                        echo "Deployment successful!"
-                    '''
-                }
+                sh '''
+                    sleep 5
+                    curl -f http://localhost:${PORT}/health || exit 1
+                    echo "Deployment successful!"
+                '''
             }
         }
     }
@@ -100,15 +94,9 @@ pipeline {
         failure {
             echo 'Pipeline failed!'
         }
-        always {
-            script {
-                echo 'Cleaning up...'
-                try {
-                    sh 'docker system prune -f || true'
-                } catch (Exception e) {
-                    echo "Cleanup skipped: ${e.message}"
-                }
-            }
+        cleanup {
+            echo 'Cleaning up...'
+            sh 'docker system prune -f || true'
         }
     }
 }
