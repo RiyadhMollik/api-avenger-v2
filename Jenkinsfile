@@ -100,8 +100,14 @@ pipeline {
             echo 'Pipeline failed!'
         }
         always {
-            echo 'Cleaning up...'
-            sh 'docker system prune -f || true'
+            script {
+                echo 'Cleaning up...'
+                try {
+                    sh 'docker system prune -f || true'
+                } catch (Exception e) {
+                    echo "Cleanup skipped: ${e.message}"
+                }
+            }
         }
     }
 }
