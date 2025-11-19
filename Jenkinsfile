@@ -2,12 +2,9 @@ pipeline {
     agent any
     
     environment {
-        // Docker Hub credentials (configure in Jenkins)
         DOCKER_REGISTRY = 'docker.io'
         DOCKER_IMAGE_NAME = 'riyadh1810/hello-world-express'
         DOCKER_CREDENTIALS_ID = 'dockerhub-credentials'
-        
-        // Application settings
         APP_NAME = 'hello-world-express'
         PORT = '3000'
     }
@@ -37,10 +34,8 @@ pipeline {
         stage('Build Docker Image') {
             steps {
                 echo 'Building Docker image...'
-                sh """
-                    docker build -t ${DOCKER_IMAGE_NAME}:${BUILD_NUMBER} .
-                    docker tag ${DOCKER_IMAGE_NAME}:${BUILD_NUMBER} ${DOCKER_IMAGE_NAME}:latest
-                """
+                sh "docker build -t ${DOCKER_IMAGE_NAME}:${BUILD_NUMBER} ."
+                sh "docker tag ${DOCKER_IMAGE_NAME}:${BUILD_NUMBER} ${DOCKER_IMAGE_NAME}:latest"
             }
         }
         
@@ -48,11 +43,9 @@ pipeline {
             steps {
                 echo 'Pushing Docker image to registry...'
                 withCredentials([usernamePassword(credentialsId: "${DOCKER_CREDENTIALS_ID}", usernameVariable: 'DOCKER_USER', passwordVariable: 'DOCKER_PASS')]) {
-                    sh """
-                        echo \$DOCKER_PASS | docker login -u \$DOCKER_USER --password-stdin ${DOCKER_REGISTRY}
-                        docker push ${DOCKER_IMAGE_NAME}:${BUILD_NUMBER}
-                        docker push ${DOCKER_IMAGE_NAME}:latest
-                    """
+                    sh 'echo $DOCKER_PASS | docker login -u $DOCKER_USER --password-stdin $DOCKER_REGISTRY'
+                    sh "docker push ${DOCKER_IMAGE_NAME}:${BUILD_NUMBER}"
+                    sh "docker push ${DOCKER_IMAGE_NAME}:latest"
                 }
             }
         }
@@ -60,29 +53,18 @@ pipeline {
         stage('Deploy') {
             steps {
                 echo 'Deploying application...'
-                sh '''
-                    docker stop ${APP_NAME} || true
-                    docker rm ${APP_NAME} || true
-                '''
-                
-                sh """
-                    docker run -d \
-                    --name ${APP_NAME} \
-                    -p ${PORT}:3000 \
-                    --restart unless-stopped \
-                    ${DOCKER_IMAGE_NAME}:latest
-                """
+                sh "docker stop ${APP_NAME} || true"
+                sh "docker rm ${APP_NAME} || true"
+                sh "docker run -d --name ${APP_NAME} -p ${PORT}:3000 --restart unless-stopped ${DOCKER_IMAGE_NAME}:latest"
             }
         }
         
         stage('Verify Deployment') {
             steps {
                 echo 'Verifying deployment...'
-                sh '''
-                    sleep 5
-                    curl -f http://localhost:${PORT}/health || exit 1
-                    echo "Deployment successful!"
-                '''
+                sh 'sleep 5'
+                sh "curl -f http://localhost:${PORT}/health"
+                echo 'Deployment successful!'
             }
         }
     }
