@@ -40,6 +40,9 @@ pipeline {
         }
         
         stage('Push Docker Image') {
+            when {
+                expression { return false }  // Skip this stage for now
+            }
             steps {
                 echo 'Pushing Docker image to registry...'
                 withCredentials([usernamePassword(credentialsId: "${DOCKER_CREDENTIALS_ID}", usernameVariable: 'DOCKER_USER', passwordVariable: 'DOCKER_PASS')]) {
