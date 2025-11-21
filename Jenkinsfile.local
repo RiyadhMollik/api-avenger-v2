@@ -2,7 +2,6 @@ pipeline {
     agent any
     
     environment {
-        // Application settings
         APP_NAME = 'hello-world-express'
         PORT = '3000'
         DOCKER_IMAGE_NAME = 'hello-world-express'

@@ -1,175 +1,315 @@
-# Hello World Express Server with Jenkins CI/CD
+# 🚀 CareForAll Platform - Full Stack Runner
 
-A simple Node.js Express server with Docker containerization and Jenkins CI/CD pipeline.
-
-## Project Structure
-
-```
-.
-├── server.js           # Express application
-├── package.json        # Node.js dependencies
-├── Dockerfile          # Docker configuration
-├── .dockerignore       # Docker ignore file
-├── Jenkinsfile         # Jenkins pipeline configuration
-└── README.md          # This file
-```
-
-## Prerequisites
-
-- Node.js (v18 or higher)
-- Docker
-- Jenkins (with Docker and NodeJS plugins)
-
-## Local Development
-
-### 1. Install Dependencies
+## Quick Start
 
 ```bash
-npm install
+# Make script executable (first time only)
+chmod +x run-full-stack.sh
+
+# Run the entire platform
+./run-full-stack.sh
 ```
 
-### 2. Run the Server
+## What This Script Does
 
+The `run-full-stack.sh` script automatically:
+
+1. ✅ Checks Docker availability
+2. 🧹 Cleans up old containers and networks
+3. 🗄️ Starts MySQL database
+4. 📊 Starts ELK Stack (Elasticsearch, Logstash, Kibana, Grafana)
+5. 🔧 Starts all microservices (Auth, Campaign, Payment, Admin, etc.)
+6. 🌐 Starts the frontend server
+7. 📈 Configures observability dashboards
+8. 🎉 Opens the application in your browser
+
+## Usage Options
+
+### Standard Launch (Recommended)
 ```bash
-npm start
+./run-full-stack.sh
 ```
+Starts everything with full setup and configuration.
 
-The server will start on `http://localhost:3000`
-
-### 3. Test the Endpoints
-
-- **Root endpoint**: `http://localhost:3000/`
-  ```bash
-  curl http://localhost:3000/
-  ```
-  
-- **Health check**: `http://localhost:3000/health`
-  ```bash
-  curl http://localhost:3000/health
-  ```
-
-## Docker
-
-### Build Docker Image
-
+### Quick Start (Skip Observability Setup)
 ```bash
-docker build -t hello-world-express .
+./run-full-stack.sh --quick
 ```
+Faster startup, skips Kibana/Grafana dashboard configuration.
 
-### Run Docker Container
-
+### Skip ELK Stack
 ```bash
-docker run -d -p 3000:3000 --name hello-world-app hello-world-express
+./run-full-stack.sh --skip-elk
 ```
+Start only microservices without logging infrastructure.
 
-### Stop and Remove Container
-
+### Skip Cleanup
 ```bash
-docker stop hello-world-app
-docker rm hello-world-app
+./run-full-stack.sh --skip-cleanup
+```
+Don't remove existing containers (useful for restarts).
+
+### Combine Options
+```bash
+./run-full-stack.sh --quick --skip-cleanup
 ```
 
-## Jenkins CI/CD Setup
+## Services Started
 
-### 1. Jenkins Prerequisites
+### Frontend (Port 3002)
+- Main Application: http://localhost:3002
+- Admin Dashboard: http://localhost:3002/admin
 
-Install the following Jenkins plugins:
-- Docker Pipeline
-- NodeJS Plugin
-- Git Plugin
+### API Gateway & Microservices
+- API Gateway: http://localhost:4000
+- Auth Service: http://localhost:4001
+- Campaign Service: http://localhost:4002
+- Pledge Service: http://localhost:4003
+- Payment Service: http://localhost:4004
+- Totals Service: http://localhost:4005
+- Chat Service: http://localhost:4008
+- Admin Service: http://localhost:4007
 
-### 2. Configure Docker Hub Credentials
+### Observability Stack
+- Kibana: http://localhost:5601
+- Grafana: http://localhost:3001 (admin/admin)
+- Elasticsearch: http://localhost:9200
+- Prometheus: http://localhost:9090
 
-1. Go to Jenkins → Manage Jenkins → Manage Credentials
-2. Add new credentials:
-   - Kind: Username with password
-   - ID: `dockerhub-credentials`
-   - Username: Your Docker Hub username
-   - Password: Your Docker Hub password/token
+### Development Tools
+- Jenkins: http://localhost:8081
 
-### 3. Update Jenkinsfile
+## Management Commands
 
-Edit the `Jenkinsfile` and replace:
-```groovy
-DOCKER_IMAGE_NAME = 'your-dockerhub-username/hello-world-express'
-```
-with your actual Docker Hub username.
+### View Logs
+```bash
+# All services
+docker compose -f docker-compose-full.yml logs -f
 
-### 4. Create Jenkins Pipeline Job
+# Specific service
+docker compose -f docker-compose-full.yml logs -f payment-service
 
-1. New Item → Pipeline
-2. Configure:
-   - **Pipeline Definition**: Pipeline script from SCM
-   - **SCM**: Git
-   - **Repository URL**: Your Git repository URL
-   - **Script Path**: Jenkinsfile
+# ELK stack
+docker compose -f docker-compose-elk.yml logs -f
 
-### 5. Run the Pipeline
-
-Click "Build Now" to trigger the pipeline.
-
-## Pipeline Stages
-
-1. **Checkout**: Clone the repository
-2. **Build**: Install Node.js dependencies
-3. **Test**: Run tests
-4. **Build Docker Image**: Create Docker image
-5. **Push Docker Image**: Push to Docker Hub
-6. **Deploy**: Run the container
-7. **Verify Deployment**: Health check
-
-## Environment Variables
-
-- `PORT`: Server port (default: 3000)
-- `DOCKER_IMAGE_NAME`: Docker image name
-- `DOCKER_CREDENTIALS_ID`: Jenkins credentials ID
-
-## API Endpoints
-
-### GET /
-
-Returns a hello world message with timestamp.
-
-**Response:**
-```json
-{
-  "message": "Hello World!",
-  "timestamp": "2025-11-19T10:30:00.000Z",
-  "version": "1.0.0"
-}
+# Frontend
+cat /tmp/frontend-server.log
 ```
 
-### GET /health
+### Restart Services
+```bash
+# Restart specific service
+docker compose -f docker-compose-full.yml restart payment-service
 
-Health check endpoint.
+# Restart all microservices
+docker compose -f docker-compose-full.yml restart
 
-**Response:**
-```json
-{
-  "status": "healthy"
-}
+# Restart ELK stack
+docker compose -f docker-compose-elk.yml restart
+```
+
+### Stop Services
+```bash
+# Stop all microservices
+docker compose -f docker-compose-full.yml down
+
+# Stop ELK stack
+docker compose -f docker-compose-elk.yml down
+
+# Stop frontend
+pkill -f "node server.js"
+
+# Stop everything
+docker compose -f docker-compose-full.yml down
+docker compose -f docker-compose-elk.yml down
+pkill -f "node server.js"
+```
+
+### Check Service Status
+```bash
+# List running containers
+docker ps
+
+# Check health
+curl http://localhost:4000/health  # API Gateway
+curl http://localhost:4007/health  # Admin Service
+curl http://localhost:9200/_cluster/health  # Elasticsearch
 ```
 
 ## Troubleshooting
 
-### Jenkins Pipeline Fails
+### Port Already in Use
+```bash
+# Find process using port
+sudo lsof -i :4007
 
-- Verify Docker is installed and running on Jenkins agent
-- Check Docker Hub credentials are configured correctly
-- Ensure Jenkins has permissions to run Docker commands
+# Kill process
+sudo lsof -ti :4007 | xargs -r sudo kill -9
+```
 
-### Container Won't Start
+### Docker Issues
+```bash
+# Restart Docker daemon
+sudo systemctl restart docker
 
-- Check if port 3000 is available
-- View container logs: `docker logs hello-world-app`
-- Verify Docker image was built successfully
+# Clean up Docker
+docker system prune -a -f
+docker volume prune -f
+```
 
-### Application Not Accessible
+### Service Not Starting
+```bash
+# Check logs
+docker compose -f docker-compose-full.yml logs [service-name]
 
-- Check if container is running: `docker ps`
-- Verify port mapping: `docker port hello-world-app`
-- Check firewall settings
+# Rebuild service
+docker compose -f docker-compose-full.yml build [service-name]
+docker compose -f docker-compose-full.yml up -d [service-name]
+```
 
-## License
+### Database Connection Issues
+```bash
+# Check database is running
+docker ps | grep mysql
 
-ISC
+# Check database logs
+docker compose -f docker-compose-full.yml logs db
+
+# Restart database
+docker compose -f docker-compose-full.yml restart db
+```
+
+### Frontend Not Loading
+```bash
+# Check if server is running
+ps aux | grep "node server.js"
+
+# Restart frontend
+pkill -f "node server.js"
+cd frontend && node server.js &
+```
+
+## Architecture
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│                    Frontend (Port 3002)                      │
+│              Main App + Admin Dashboard                      │
+└─────────────────────┬───────────────────────────────────────┘
+                      │
+                      ▼
+┌─────────────────────────────────────────────────────────────┐
+│                API Gateway (Port 4000)                       │
+└─────┬──────┬──────┬──────┬──────┬──────┬──────┬────────────┘
+      │      │      │      │      │      │      │
+      ▼      ▼      ▼      ▼      ▼      ▼      ▼
+   ┌────┐┌────┐┌────┐┌────┐┌────┐┌────┐┌────┐
+   │Auth││Camp││Pldg││Pay ││Chat││Notf││Admn│
+   │4001││4002││4003││4004││4008││4006││4007│
+   └────┘└────┘└────┘└────┘└────┘└────┘└────┘
+      │                                     │
+      ▼                                     ▼
+┌─────────────────────────────────────────────────────────────┐
+│                     MySQL Database                           │
+└─────────────────────────────────────────────────────────────┘
+
+         Observability & Monitoring Layer
+┌─────────────────────────────────────────────────────────────┐
+│  Elasticsearch ← Logstash → Kibana                          │
+│  Prometheus → Grafana                                        │
+└─────────────────────────────────────────────────────────────┘
+```
+
+## Prerequisites
+
+- Docker & Docker Compose installed
+- At least 8GB RAM available
+- Ports 3000-5601, 8081, 9090, 9200 available
+- Node.js 18+ (for frontend server)
+
+## Time Estimates
+
+- **Full Start**: 3-5 minutes
+- **Quick Start**: 2-3 minutes
+- **Skip ELK**: 1-2 minutes
+
+## Health Check Endpoints
+
+After starting, verify services are healthy:
+
+```bash
+# Quick health check script
+for service in 4000 4001 4002 4003 4004 4007; do
+  echo -n "Port $service: "
+  curl -sf http://localhost:$service/health && echo "✓ OK" || echo "✗ FAIL"
+done
+```
+
+## Environment Variables
+
+Create `.env` files in service directories if needed:
+
+```bash
+# services/payment-service/.env
+SSLCOMMERZ_STORE_ID=your_store_id
+SSLCOMMERZ_STORE_PASSWORD=your_password
+SSLCOMMERZ_IS_LIVE=false
+
+# services/auth-service/.env
+JWT_SECRET=your_jwt_secret
+```
+
+## Next Steps
+
+After starting the platform:
+
+1. **Create Admin User**
+   ```bash
+   curl -X POST http://localhost:4001/api/auth/register \
+     -H "Content-Type: application/json" \
+     -d '{"email":"admin@careforall.com","password":"admin123","role":"admin"}'
+   ```
+
+2. **Test Payment Integration**
+   - Visit http://localhost:3002
+   - Create a campaign
+   - Make a test donation
+
+3. **View Logs in Kibana**
+   - Visit http://localhost:5601
+   - Go to Discover
+   - Select `careforall-logs-*` index pattern
+
+4. **Monitor Services in Grafana**
+   - Visit http://localhost:3001 (admin/admin)
+   - View pre-configured dashboards
+
+5. **Run Load Tests**
+   ```bash
+   ./load-test-1000rps.sh
+   ```
+
+## Support
+
+For issues:
+- Check logs: `docker compose logs -f [service-name]`
+- Verify Docker: `docker info`
+- Check ports: `sudo netstat -tlnp | grep [port]`
+- Review documentation: [ADMIN-DASHBOARD.md](./ADMIN-DASHBOARD.md)
+
+## Scripts Overview
+
+- `run-full-stack.sh` - Start entire platform (this script)
+- `start-admin-dashboard.sh` - Start admin service only
+- `setup-kibana-pipeline.sh` - Configure Kibana dashboards
+- `configure-grafana-auto.sh` - Configure Grafana dashboards
+- `load-test-1000rps.sh` - Performance load testing
+- `run-complete-pipeline.sh` - Full CI/CD pipeline
+
+## Contributing
+
+When adding new services:
+1. Add to `docker-compose-full.yml`
+2. Update this README
+3. Add health check endpoint
+4. Update the run script if needed
